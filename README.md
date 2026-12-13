@@ -2,6 +2,10 @@
 
 基于历年高考真题（2014–2026，共 42 套 / 420 题）与金考卷 2026 模拟卷（共 45 套 / 450 题），合计 **87 套短文 · 870 道语法填空真题与模拟题**，按 **11 个一级大类 × 33 个二级细分考点** 完整标注与解析。
 
+## 接手与详细交接文档
+
+- **项目全貌、架构、产品硬性规则、进度与换电脑接续指南**：请直接阅读 **[AGENTS.md](AGENTS.md)**（给老师和新接手的 AI 共同使用）。
+
 ## 公网页面地址（GitHub Pages）
 
 - **学生版入口**：[https://baiiugun.github.io/gaokao-grammar-cloze/](https://baiiugun.github.io/gaokao-grammar-cloze/)
