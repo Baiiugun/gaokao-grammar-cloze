@@ -1,7 +1,7 @@
 # AGENTS.md — 高考英语语法填空云端做题系统 · 交接与项目总览
 
-> **最后更新时间**：2026-12-13 01:16 PST（America/Los_Angeles，UTC 2026-12-13T09:16Z）
-> **当前状态**：🟢 **全功能已正式上线运行！Supabase 14 号独立 SQL 已运行并通过只读核验；已新增老师端布置测试「同学生已做题目允许重复 / 不出现」平铺去重选项。**
+> **最后更新时间**：2026-12-13 02:00 PST（America/Los_Angeles，UTC 2026-12-13T10:00Z）
+> **当前状态**：🟢 **全功能已正式上线运行！Supabase 14 号独立 SQL 已运行并通过只读核验；已上线老师端布置测试「同学生已做题目：允许重复 / 不出现」平铺去重功能（提交 `9e75001`，GitHub Pages `built`，线上 SHA-256 核验通过），且已登记至上层总地图 `00-先读我-给接手AI.md`。**
 > **给换电脑后新接手的 AI**：先读完本文件，即可直接向老师汇报项目进展、回答框架问题并继续迭代开发。请严格遵守第 2 节全部硬性产品规则与安全边界。
 
 ---
@@ -26,7 +26,7 @@
 1. **绝对禁止下拉点选（`<select>`）**：
    - 学生版与老师版全站 **0 个 `<select>` 元素**。
    - 所有考点筛选必须采用 **「11 个一级大类 × 33 个二级细分考点」一次性平铺网格（桌面 3 行 × 4 列，其中 `01 动词` 占 2 列排成 2×4，共 12 格无空位）**；点击大类勾选框可整组全选/取消，也可精确勾选任意二级细分考点。
-   - 题源、题量、排序、按学生筛选也全部采用平铺复选框/按钮/单选，绝不藏进下拉菜单。
+   - 题源、题量、排序、同学生已做题目去重开关、按学生筛选也全部采用平铺复选框/按钮/单选，绝不藏进下拉菜单。
 2. **单点挖空 · 整篇还原完整语篇**：
    - 每张题卡只挖当前目标考点的 **1 个空**，同一篇文章其余 **9 个空自动用标准答案回填**，使学生读到的是完整连贯的真实语篇。
    - 默认按题库顺序出题，**不限制同一篇文章重复出现**（依次抽出多张独立卡片）。
@@ -44,24 +44,22 @@
 
 ---
 
-## 3. 【换电脑后第一步】启用数据库（给老师）
+## 3. 【已完成】数据库启用与只读核验记录（备用留档）
 
-> ⚠️ **只需操作一次，约 15 秒。运行前页面已可打开，但学生登记/老师登录拉取数据会提示运行 14 号 SQL。**
+> ✅ **已于 2026-12-13 00:11 PST 由老师本人在火山引擎 Supabase Studio 运行成功，并由 AI 完成线上只读接口核验。日常开发与使用无需再重复运行；仅在未来修改了 `sql/14-...sql` 时才需要重跑（脚本完全幂等）。**
 
-### 操作步骤
+### 已完成的核验结果（2026-12-13 00:12 PST）
+- 老师运行返回：`gf grammar cloze database setup complete`；
+- 未登录调用 `POST /rest/v1/rpc/gf_teacher_overview` → 返回 `401 (42501 permission denied)`（权限拦截正常，非 `404`）；
+- 未登录直查 `GET /rest/v1/gf_students` / `gf_assignments` / `gf_attempts` → 全部返回 `401 (42501)`；
+- 纯只读函数 `POST /rest/v1/rpc/gf_normalize_code({"p_raw":" lxm "})` → 返回 `200` `"LXM"`；
+- `GET /rest/v1/`（`anon` OpenAPI）仅暴露 6 个预期匿名 RPC（`gf_normalize_code` 与 5 个 `gf_student_*`），3 张表与老师接口均未暴露；全程零测试数据写入。
+
+### 备用重跑步骤（仅在未来升级 SQL 时参考）
 1. 打开一键复制页面（任选其一）：
    - **公网直达**：https://baiiugun.github.io/gaokao-grammar-cloze/docs/%E5%90%AF%E7%94%A8%E6%95%B0%E6%8D%AE%E5%BA%93-%E7%BB%99%E8%80%81%E5%B8%88.html
    - **本地文件**：`docs/启用数据库-给老师.html`（或直接打开 `sql/14-高考语法填空-学生作答与老师布置.sql` 复制全文）
-2. 点击页面右上角 **「一键复制全部 14 号 SQL」**。
-3. 登录火山引擎 **Supabase Studio** → 左侧点击 **SQL Editor** → 点 **New query** → 粘贴全部 SQL → 点 **Run**。
-4. 看到底部输出 **`gf grammar cloze database setup complete`** 即启用成功。
-5. 打开 **[老师登录版本](https://baiiugun.github.io/gaokao-grammar-cloze/%E8%AF%AD%E6%B3%95%E5%A1%AB%E7%A9%BA%E4%BD%9C%E7%AD%94%E4%B8%8E%E5%B8%83%E7%BD%AE-%E8%80%81%E5%B8%88%E7%99%BB%E5%BD%95%E7%89%88%E6%9C%AC.html)**，用你现有的 Supabase 老师邮箱和密码登录即可正常布置测试、查看学生状态与解析。
-
-### 换电脑后让 AI 做一次启用后只读核验
-老师跑完 14 号 SQL 后，可以直接告诉新电脑上的 AI：「我运行完 14 号 SQL 了，帮我只读核对一下云端接口。」AI 可用 `anon` 密钥调用只读探测确认：
-- 未登录调用 `gf_teacher_overview` 返回 `401/403`（权限拦截正常，非 `404`）；
-- 直接 `GET /rest/v1/gf_students` 被 RLS/权限拒绝；
-- 绝不向生产数据库写入测试垃圾学生记录。
+2. 点击页面右上角 **「一键复制全部 14 号 SQL」** → 登录火山引擎 **Supabase Studio → SQL Editor → New query** → 粘贴 → **Run** → 看到 `gf grammar cloze database setup complete`。
 
 ---
 
@@ -79,12 +77,12 @@ gaokao-grammar-cloze/
 ├── assets/
 │   └── app.css                                 # 纸墨护眼 + 墨松绿学术风 UI（布局与 Sample 一致）
 ├── data/
-│   └── bank.js                                 # 全量 87 套短文 / 870 题 + 11×33 考点矩阵 + 单点挖空/严判引擎（378 KB 原始 / 97 KB gzip）
+│   └── bank.js                                 # 全量 87 套短文 / 870 题 + 11×33 考点矩阵 + 单点挖空/严判/excludeItemIds 去重引擎
 ├── lib/
 │   ├── config.js                               # 仅含既有公开 SUPABASE_URL 与 ANON_KEY
 │   ├── cloud.js                                # Supabase REST / Auth / JWT 自动续期 / 全部 gf_* RPC 封装
 │   ├── student.js                              # 学生端状态机（#student= 链接、750ms 防抖草稿同步、盲测切屏、交卷）
-│   └── teacher.js                              # 老师端工作台（20秒自动刷新、逐题原答与纯讲义投屏、布置测试、分页查题库）
+│   └── teacher.js                              # 老师端工作台（20秒自动刷新、逐题原答与纯讲义投屏、布置测试含同学生已做题去重、分页查题库）
 ├── sql/
 │   └── 14-高考语法填空-学生作答与老师布置.sql      # 独立 gf_ 建表 + RLS + 9 个安全 RPC（幂等、绝不动其他表）
 ├── docs/
@@ -117,7 +115,7 @@ gaokao-grammar-cloze/
 
 ---
 
-## 6. 已完成工作与验证清单（2026-12-12）
+## 6. 已完成工作与验证清单（2026-12-12 ~ 2026-12-13）
 
 | 阶段 | 状态 | 验证证据 |
 |---|---|---|
@@ -127,7 +125,25 @@ gaokao-grammar-cloze/
 | 独立 14 号 `gf_` SQL 与 PGlite 数据库实测 | ✅ 完成 | `node tests/database.test.mjs` **11/11 全通过**（幂等、无关表零影响、RLS/权限拦截、完整作答与删除确认） |
 | UI 精修、安全扫描与新建 GitHub 仓库部署 | ✅ 完成 | `Baiiugun/gaokao-grammar-cloze` 提交 `31a70b1`；0 `<select>`、0 密钥泄露；GitHub Pages `built`；全部 9 线上文件 HTTP 200 & SHA-256 一致 |
 | **老师本人在 Supabase Studio 运行 14 号 SQL** | ✅ 完成（2026-12-13） | 返回 `gf grammar cloze database setup complete`；只读核验确认 `gf_teacher_overview` 与 3 张 `gf_` 表匿名返回 `401 (42501)`，`gf_normalize_code` 返回 `200`，仅暴露 6 个预期匿名 RPC |
-| **老师端布置测试支持「同学生已做题目：允许重复 / 不出现」** | ✅ 完成（2026-12-13） | 零下拉平铺单选 + 可选同时排除已布置未开始测试题 + 11×33 考点矩阵实时显示剩余未做新题数；JavaScriptCore 11/11 集成测试通过 |
+| **老师端布置测试支持「同学生已做题目：允许重复 / 不出现」** | ✅ 已上线（2026-12-13） | 提交 `9e75001` 已推送并完成 GitHub Pages 构建（`built`，UTC `2026-12-13T09:18:44Z`）；线上 5 文件 HTTP 200 & SHA-256 一致；JavaScriptCore 11/11 集成测试通过；0 `<select>`、零 SQL 变更 |
+| **交接文档与上层总地图同步** | ✅ 完成（2026-12-13） | 已同步 `5-语法填空/00-高考语法填空云端系统-交接说明(先读我).md`、本 `AGENTS.md`、`README.md` 及上层 `云端词汇做题系统/00-先读我-给接手AI.md` |
+
+### 6.1 操作记录与变更留痕
+
+- **2026-12-13 00:08–00:13 PST（UTC 08:08–08:13）｜执行者：老师 + Antigravity**
+  - **用户要求**：读取交接说明确认 SQL 需要填入的内容；随后在 Supabase Studio 运行 14 号 SQL 并回传结果截图。
+  - **AI 响应与核验**：核对本地 `sql/14-高考语法填空-学生作答与老师布置.sql` 与 `docs/启用数据库-给老师.html` 完全一致（21,336 字符、无占位符需手填）；老师运行返回 `gf grammar cloze database setup complete` 后，AI 用 `anon` 密钥完成纯只读核验（`gf_teacher_overview` 与 3 张表均 `401/42501`、`gf_normalize_code` `200`、OpenAPI 仅暴露 6 个匿名 RPC、零写入）。
+  - **状态**：✅ 云端数据库已正式启用。
+- **2026-12-13 01:09–01:19 PST（UTC 09:09–09:19）｜执行者：Antigravity（老师授权推送）**
+  - **用户要求**：增加功能——同一个同学做过的题目，在老师布置测试时可选择「重复出现」还是「不出现」；随后批准提交并推送到 GitHub Pages 上线。
+  - **设计决策与原因**：`gf_teacher_overview()` 已返回全量学生、测试与最近 2,000 条作答记录，纯前端即可实现且无需动 SQL；严格遵守零下拉规则，新增「6. 同学生已做题目」平铺单选（允许重复出现 / 不出现）与条件复选框（同时排除已布置未开始的测试题，避免连布两套撞题）；废弃的 0 作答自练不误排；多生选定时取并集去重；11×33 考点矩阵同步显示剩余未做新题数，学生名旁显示 `（已做 N 题）`。
+  - **改动文件与提交**：`data/bank.js`、`lib/teacher.js`、`语法填空作答与布置-老师登录版本.html`、`assets/app.css`、`AGENTS.md` → 提交 `9e75001`（推送至 `Baiiugun/gaokao-grammar-cloze` `main`）。
+  - **验证结果**：JavaScriptCore 5 文件解析通过、0 `<select>`、72 个老师页 DOM ID 匹配、11/11 集成测试全通过；GitHub Pages 构建 `built`（UTC `2026-12-13T09:18:44Z`），线上 5 核心文件 HTTP 200 & SHA-256 逐字节一致。
+  - **状态**：✅ 已上线并核验通过。
+- **2026-12-13 02:00 PST（UTC 10:00）｜执行者：Antigravity**
+  - **用户要求**：更新文件夹中所有项目文档，方便回家换电脑后直接接着干。
+  - **改动文件**：`5-语法填空/00-高考语法填空云端系统-交接说明(先读我).md`、`gaokao-grammar-cloze/AGENTS.md`、`gaokao-grammar-cloze/README.md`、`云端词汇做题系统/00-先读我-给接手AI.md`（补登系统网址与进度）。
+  - **状态**：✅ 本地 Google Drive 全部文档已同步最新状态（注：本次仅更新文档，线上代码 `9e75001` 未变动）。
 
 ---
 
@@ -138,9 +154,11 @@ gaokao-grammar-cloze/
    - 或直接从 GitHub 克隆：`git clone https://github.com/Baiiugun/gaokao-grammar-cloze.git`。
 2. **推送前须知**：
    - 推送前先征得老师同意；确认 `gh auth status` 为 `Baiiugun` 账号。
+   - 新电脑若 `git push` 提示输密码，可在单条命令中使用 `GIT_TERMINAL_PROMPT=0 git -c credential.helper='!gh auth git-credential' push origin main`（或运行一次 `gh auth setup-git`）。
    - 若修改了 `sql/14-...sql`，需同步更新 `docs/启用数据库-给老师.html` 并运行 `node tests/database.test.mjs`。
 3. **后续常见扩展方向（等老师提出后再做）**：
    - 老师给学生某道错题手动改判或加文字评语；
    - 导出某次测试的全班 CSV 成绩表；
    - 继续追加新的模拟卷或 2027 真题到 `data/bank.js`；
-   - 将本系统网址补充进上层总地图 `云端词汇做题系统/00-先读我-给接手AI.md` 第 1 节与第 7 节。
+   - 学生端「自我练习版」复用 `GFData.pickItems({ excludeItemIds })` 增加「跳过已做题」平铺开关；
+   - ~~将本系统网址补充进上层总地图 `云端词汇做题系统/00-先读我-给接手AI.md` 第 1 节与第 7 节~~（✅ 已于 2026-12-13 完成）。
