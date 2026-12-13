@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f5c48" />
+  <title>高考英语语法填空 · 专题训练（学生版）</title>
+  <link rel="stylesheet" href="./assets/app.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div class="brand-title">
+        <span class="brand-mark">语填</span>
+        <div>
+          <h1>高考英语语法填空 · 专题训练</h1>
+          <div class="sub" id="bankHeaderMeta">历年高考真题（2014–2026）+ 金考卷 2026 模拟卷 ｜ 单点挖空 · 整篇还原语篇 ｜ 高考严判大小写</div>
+        </div>
+      </div>
+      <div class="inline-options">
+        <a class="btn-link sm" href="./语法填空作答与布置-老师登录版本.html">老师登录入口</a>
+      </div>
+    </header>
+
+    <div id="globalBanner" class="banner" hidden></div>
+
+    <!-- ================================================================
+         步骤 1：首次进入填写姓名拼音缩写 → 生成个人专属链接
+         ================================================================ -->
+    <section id="viewOnboard" class="auth-card" hidden>
+      <h2>第一步：填写你的姓名拼音缩写</h2>
+      <p class="auth-desc">
+        确认后，网址会自动变成你的<strong>个人专属链接</strong>（<code>#student=你的缩写</code>），并自动同步给老师，方便老师布置抽查测试、查看你的进度与解析。<br />
+        示例：张三填 <strong>ZS</strong>，李晓明填 <strong>LXM</strong>（重名可在后面加数字如 <strong>ZS2</strong>）。
+      </p>
+      <form id="onboardForm" class="onboard-form">
+        <input
+          type="text"
+          id="onboardInput"
+          class="onboard-input"
+          placeholder="例如 LXM"
+          maxlength="24"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          required
+        />
+        <button type="submit" class="primary" id="onboardBtn">确认并生成专属链接</button>
+      </form>
+      <div id="onboardErr" class="form-err" hidden></div>
+    </section>
+
+    <!-- ================================================================
+         主工作区（填完姓名缩写后进入）
+         ================================================================ -->
+    <div id="viewApp" hidden>
+      <!-- 顶部身份与专属链接条 -->
+      <section class="identity-bar">
+        <div class="identity-left">
+          <span style="font-size: 13px; color: var(--ink-muted);">当前同学</span>
+          <span class="stu-badge" id="stuCodeBadge"></span>
+          <div class="link-box">
+            <span style="font-size: 12.5px; color: var(--ink-muted);">专属链接：</span>
+            <input type="text" id="myLinkInput" class="link-input" readonly />
+            <button type="button" class="sm" id="btnCopyMyLink">复制链接</button>
+          </div>
+        </div>
+        <div class="inline-options">
+          <button type="button" class="sm" id="btnRefreshStudent">刷新老师布置</button>
+          <button type="button" class="sm" id="btnSwitchStudent">切换缩写</button>
+        </div>
+      </section>
+
+      <!-- 双模式切换（测试版 / 自我练习版） -->
+      <nav class="nav-tabs" id="modeTabs">
+        <button type="button" class="nav-tab active" id="tabTestMode">
+          测试版（老师布置）<span class="tab-badge" id="pendingBadge">0 待完成</span>
+        </button>
+        <button type="button" class="nav-tab" id="tabPracticeMode">
+          自我练习版（自选考点盲测）
+        </button>
+      </nav>
+
+      <!-- 模式 1：测试版（老师布置的任务清单） -->
+      <section id="viewTestList">
+        <div class="assign-list" id="assignList"></div>
+      </section>
+
+      <!-- 模式 2：自我练习版 —— 阶段 A：选题配置屏（开始做题后彻底隐藏） -->
+      <section id="viewPracticeConfig" hidden>
+        <div class="panel">
+          <div class="panel-row">
+            <div>
+              <span class="group-label">1. 题源选择：</span>
+              <span class="inline-options">
+                <label class="check-inline">
+                  <input type="checkbox" id="pSrcReal" checked />
+                  <span id="pSrcRealLabel">高考真题</span>
+                </label>
+                <label class="check-inline">
+                  <input type="checkbox" id="pSrcMock" checked />
+                  <span id="pSrcMockLabel">模拟题·金考卷2026</span>
+                </label>
+              </span>
+            </div>
+
+            <div>
+              <span class="group-label">2. 设定题量：</span>
+              <span class="inline-options" id="pCountPills">
+                <button type="button" class="sm" data-count="5">5 题</button>
+                <button type="button" class="sm active-pill" data-count="10">10 题</button>
+                <button type="button" class="sm" data-count="20">20 题</button>
+                <button type="button" class="sm" data-count="30">30 题</button>
+                <button type="button" class="sm" data-count="9999">全部</button>
+                <label class="check-inline">
+                  <span>自定义：</span>
+                  <input type="number" id="pCustomCount" min="1" max="500" value="10" />
+                </label>
+              </span>
+            </div>
+
+            <div>
+              <span class="group-label">3. 出题顺序：</span>
+              <span class="inline-options">
+                <label class="check-inline">
+                  <input type="radio" name="pOrderMode" value="seq" checked />
+                  <span>按题库顺序（不限同文重复）</span>
+                </label>
+                <label class="check-inline">
+                  <input type="radio" name="pOrderMode" value="rand" />
+                  <span>随机打乱</span>
+                </label>
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div class="taxonomy-header">
+              <div>
+                <span class="group-label">4. 勾选想练的考点（11 大类分组 · 全部二级细分考点平铺）：</span>
+                <span style="font-size: 12px; color: var(--ink-muted);">点击大类可整组全选/取消，也可精确勾选任意二级考点</span>
+              </div>
+              <div class="inline-options">
+                <button type="button" class="sm" id="pBtnSelectAll">全部 / 综合考点</button>
+                <button type="button" class="sm" id="pBtnClearAll">清空勾选</button>
+              </div>
+            </div>
+
+            <div class="taxonomy-grid" id="pTaxonomyGrid"></div>
+
+            <div class="blind-notice">
+              <strong>盲测防剧透机制：</strong>点击「开始自我练习」后，上方选题面板与所有勾选的考点名称将<strong>彻底隐藏</strong>；做题全程不会显示任何考点标签，交卷后再统一展示正误、考点归类与详细解析。
+            </div>
+
+            <div class="action-bar">
+              <div id="pPoolSummary" style="font-size: 13.5px;">当前命中：0 题</div>
+              <button type="button" class="primary" id="pBtnStart">开始自我练习</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-box" id="practiceHistoryBox" hidden>
+          <h3>我的自我练习记录</h3>
+          <div class="assign-list" id="practiceHistoryList"></div>
+        </div>
+      </section>
+
+      <!-- 共用纯净做题屏（测试版 & 自练盲测共用；未交卷时零考点标签泄露） -->
+      <section id="viewRunner" hidden>
+        <div class="runner-header">
+          <div>
+            <div class="runner-title" id="runnerTitle"></div>
+            <div class="save-hint" id="runnerSaveHint">做题过程中自动同步进度至云端（按 Enter 可跳到下一题输入框）</div>
+          </div>
+          <div class="inline-options">
+            <button type="button" class="sm" id="btnBackFromRunner">返回列表</button>
+          </div>
+        </div>
+
+        <div class="report-box" id="runnerReport" hidden>
+          <div class="report-head">
+            <div class="score-line" id="runnerScoreLine"></div>
+            <div class="inline-options">
+              <button type="button" class="sm active-pill" id="btnRunViewAll">查看全部</button>
+              <button type="button" class="sm" id="btnRunViewWrong">只看错题</button>
+              <button type="button" class="sm" id="btnRunRetryWrong" hidden>错题再练一次</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>一级大类</th>
+                  <th>二级细分考点</th>
+                  <th>本次题数</th>
+                  <th>正确</th>
+                  <th>错误</th>
+                  <th>正确率</th>
+                </tr>
+              </thead>
+              <tbody id="runnerReportBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="question-list" id="runnerQuestionList"></div>
+
+        <div class="bottom-bar" id="runnerBottomBar">
+          <div id="runnerProgressText" style="font-weight: 600;">已作答：0 / 0 题</div>
+          <div class="inline-options">
+            <span id="runnerSyncBadge" class="badge muted">已同步</span>
+            <button type="button" class="primary" id="btnRunnerSubmit">提交交卷并查看解析</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer-note">GAOKAO GRAMMAR CLOZE · 高考英语语法填空分类考点云端专题系统</footer>
+  </div>
+
+  <script src="./lib/config.js"></script>
+  <script src="./lib/cloud.js"></script>
+  <script src="./data/bank.js"></script>
+  <script src="./lib/student.js"></script>
+</body>
+</html>

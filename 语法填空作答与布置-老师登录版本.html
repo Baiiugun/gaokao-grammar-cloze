@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f5c48" />
+  <title>高考英语语法填空作答与布置 · 老师登录版本</title>
+  <link rel="stylesheet" href="./assets/app.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div class="brand-title">
+        <span class="brand-mark">师</span>
+        <div>
+          <h1>高考英语语法填空作答与布置 · 老师登录版本</h1>
+          <div class="sub" id="teacherSubMeta">布置专项抽查测试 ｜ 实时查看学生专属链接、做题状态与逐题解析 ｜ 全量题库解析直查</div>
+        </div>
+      </div>
+      <div class="inline-options" id="headerActions" hidden>
+        <button type="button" class="sm" id="btnCopyBaseStudentLink">复制通用学生链接</button>
+        <a class="btn-link sm" href="./" target="_blank">打开学生版</a>
+        <button type="button" class="sm" id="btnRefreshAll">刷新最新状态</button>
+        <button type="button" class="sm" id="btnLogout">退出登录</button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         Supabase 老师账号登录（沿用现有 Supabase Auth + is_teacher()）
+         ================================================================ -->
+    <section id="viewLogin" class="auth-card">
+      <h2>老师登录</h2>
+      <p class="auth-desc">
+        使用你现有的 Supabase 老师邮箱和密码登录。本系统使用完全独立的 <code>gf_</code> 数据表，不会干扰其他项目数据。
+      </p>
+      <form id="loginForm">
+        <label class="field">
+          <span>老师邮箱</span>
+          <input type="email" id="loginEmail" autocomplete="username" required />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" id="loginPwd" autocomplete="current-password" required />
+        </label>
+        <div class="inline-options" style="margin-top: 16px;">
+          <button type="submit" class="primary" id="loginBtn">登录并进入</button>
+          <a class="btn-link sm" href="./docs/启用数据库-给老师.html" target="_blank">首次启用数据库说明</a>
+        </div>
+        <div id="loginErr" class="form-err" hidden></div>
+      </form>
+    </section>
+
+    <!-- ================================================================
+         老师工作台
+         ================================================================ -->
+    <div id="viewDashboard" hidden>
+      <div id="dashBanner" class="banner" hidden></div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <nav class="nav-tabs" style="margin-bottom: 0;">
+          <button type="button" class="nav-tab active" data-tab="monitor">1. 学生状态与作答解析</button>
+          <button type="button" class="nav-tab" data-tab="assign">2. 布置测试</button>
+          <button type="button" class="nav-tab" data-tab="bank">3. 题库与解析直查（备课）</button>
+        </nav>
+        <span class="badge muted" id="lastSyncText">每 20 秒自动刷新</span>
+      </div>
+
+      <!-- ==============================================================
+           页签 1：学生状态与作答解析
+           ============================================================== -->
+      <section id="tabMonitor">
+        <div class="stats-grid">
+          <div class="stat-card"><small>已登记学生（姓名缩写）</small><strong id="statStudents">0</strong></div>
+          <div class="stat-card"><small>已布置测试份数</small><strong id="statAssignments">0</strong></div>
+          <div class="stat-card"><small>正在作答中（未交卷）</small><strong id="statInProgress">0</strong></div>
+          <div class="stat-card"><small>已交卷记录</small><strong id="statSubmitted">0</strong></div>
+        </div>
+
+        <!-- 已登记学生与专属链接 -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>已登记学生与专属链接</h2>
+              <div class="panel-sub">同学打开通用学生链接填写姓名缩写后会自动出现在此处；点击即可复制专属链接发回给同学。</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>学生缩写</th>
+                  <th>专属链接（学生填缩写后生成）</th>
+                  <th>最新做题状态</th>
+                  <th>最近活动时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="studentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 做题记录明细（平铺筛选，零下拉） -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>学生做题状态与记录明细</h2>
+              <div class="panel-sub">点击「查看作答与解析」即可直接查看逐题原答、高考严判结果（含大小写失分提醒）及完整解析。</div>
+            </div>
+            <div class="inline-options" id="attemptModeFilters">
+              <span class="group-label" style="font-size: 12.5px;">记录类型：</span>
+              <button type="button" class="sm active-pill" data-mode-filter="all">全部</button>
+              <button type="button" class="sm" data-mode-filter="test">仅老师测试</button>
+              <button type="button" class="sm" data-mode-filter="practice">仅自我练习</button>
+            </div>
+          </div>
+
+          <div class="panel-row" style="padding-bottom: 10px; margin-bottom: 10px;">
+            <span class="group-label" style="font-size: 12.5px;">按学生筛选：</span>
+            <div class="inline-options" id="studentFilterPills"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>学生</th>
+                  <th>模式</th>
+                  <th>测试 / 练习名称</th>
+                  <th>提交编号</th>
+                  <th>做题状态与得分</th>
+                  <th>最后更新</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="attemptTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 逐题作答状态与解析详情区 -->
+        <div class="panel" id="detailPanel" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 id="detailTitle">逐题作答与解析</h2>
+              <div class="panel-sub" id="detailMeta"></div>
+            </div>
+            <div class="inline-options">
+              <button type="button" class="sm active-pill" id="btnDetAll">全部题目</button>
+              <button type="button" class="sm" id="btnDetWrong">只看错题</button>
+              <label class="check-inline" style="font-size: 12.5px;">
+                <input type="checkbox" id="chkPureLecture" />
+                <span>投屏纯讲义模式（隐藏学生原答）</span>
+              </label>
+              <button type="button" class="sm" id="btnCloseDetail">收起详情</button>
+            </div>
+          </div>
+
+          <div id="detailStatsWrap" class="table-wrap" style="margin-bottom: 16px;" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th>一级大类</th>
+                  <th>二级细分考点</th>
+                  <th>题数</th>
+                  <th>正确</th>
+                  <th>错误</th>
+                  <th>正确率</th>
+                </tr>
+              </thead>
+              <tbody id="detailStatsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="question-list" id="detailQuestionList"></div>
+        </div>
+      </section>
+
+      <!-- ==============================================================
+           页签 2：布置测试（零下拉，全平铺勾选）
+           ============================================================== -->
+      <section id="tabAssign" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>新建并布置语法填空测试</h2>
+              <div class="panel-sub">勾选学生与二级考点即可布置，布置后同步出现在学生的「测试版」列表并生成可复制直达链接。</div>
+            </div>
+          </div>
+
+          <div class="panel-row">
+            <label class="inline-options" style="gap: 8px;">
+              <span class="group-label">1. 测试名称：</span>
+              <input type="text" id="aTitle" style="width: 360px; max-width: 82vw;" placeholder="例如：12月12日 动词与从句专项抽查" />
+            </label>
+          </div>
+
+          <div class="panel-row">
+            <div style="width: 100%;">
+              <div style="margin-bottom: 8px;">
+                <span class="group-label">2. 布置对象（可多选，不选默认全班）：</span>
+              </div>
+              <div class="inline-options" id="aStudentCheckboxes" style="margin-bottom: 10px;"></div>
+              <div class="inline-options">
+                <span style="font-size: 12.5px; color: var(--ink-muted);">也可直接输入新学生缩写（逗号或空格分隔，自动建档）：</span>
+                <input type="text" id="aNewStudents" style="width: 240px; text-transform: uppercase;" placeholder="例如 WXY, ZYL" />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-row">
+            <div>
+              <span class="group-label">3. 题源：</span>
+              <span class="inline-options">
+                <label class="check-inline"><input type="checkbox" id="aSrcReal" checked /><span id="aSrcRealLabel">高考真题</span></label>
+                <label class="check-inline"><input type="checkbox" id="aSrcMock" checked /><span id="aSrcMockLabel">模拟题·金考卷2026</span></label>
+              </span>
+            </div>
+
+            <div>
+              <span class="group-label">4. 题量：</span>
+              <span class="inline-options" id="aCountPills">
+                <button type="button" class="sm" data-count="5">5 题</button>
+                <button type="button" class="sm active-pill" data-count="10">10 题</button>
+                <button type="button" class="sm" data-count="15">15 题</button>
+                <button type="button" class="sm" data-count="20">20 题</button>
+                <button type="button" class="sm" data-count="30">30 题</button>
+                <button type="button" class="sm" data-count="9999">全部</button>
+                <label class="check-inline">
+                  <span>自定义：</span>
+                  <input type="number" id="aCustomCount" min="1" max="500" value="10" />
+                </label>
+              </span>
+            </div>
+
+            <div>
+              <span class="group-label">5. 出题顺序：</span>
+              <span class="inline-options">
+                <label class="check-inline"><input type="radio" name="aOrderMode" value="seq" checked /><span>按题库顺序（不限同文重复）</span></label>
+                <label class="check-inline"><input type="radio" name="aOrderMode" value="rand" /><span>随机打乱</span></label>
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div class="taxonomy-header">
+              <div>
+                <span class="group-label">6. 勾选本次测试考点（11 大类 × 全部二级细分考点平铺）：</span>
+              </div>
+              <div class="inline-options">
+                <button type="button" class="sm" id="aBtnSelectAll">全部 / 综合考点</button>
+                <button type="button" class="sm" id="aBtnClearAll">清空勾选</button>
+              </div>
+            </div>
+
+            <div class="taxonomy-grid" id="aTaxonomyGrid"></div>
+
+            <div class="action-bar">
+              <div id="aPoolSummary" style="font-size: 13.5px;">当前命中：0 题</div>
+              <div class="inline-options">
+                <button type="button" id="aBtnPreview">预览拟布置题目与解析</button>
+                <button type="button" class="primary" id="aBtnPublish">确认布置测试</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="aPublishedNotice" class="banner success" style="margin-top: 14px; margin-bottom: 0;" hidden></div>
+        </div>
+
+        <div class="panel" id="aPreviewPanel" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 id="aPreviewTitle">拟布置题目与解析预览</h2>
+              <div class="panel-sub">学生做题时只看到单点挖空与括号提示词，看不到标准答案与解析。</div>
+            </div>
+            <button type="button" class="sm" id="aBtnClosePreview">关闭预览</button>
+          </div>
+          <div class="question-list" id="aPreviewList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>已布置测试列表</h2>
+              <div class="panel-sub">可查看每次测试覆盖学生、完成进度、原题解析或撤销布置（已交卷记录保留）。</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>测试名称</th>
+                  <th>布置对象</th>
+                  <th>题量</th>
+                  <th>完成情况</th>
+                  <th>布置时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="assignedTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================================
+           页签 3：题库与解析直查（老师备课，支持分页避免 870 题卡顿）
+           ============================================================== -->
+      <section id="tabBank" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>全量题库与解析直查（备课 / 讲题）</h2>
+              <div class="panel-sub">直接按二级考点筛选，左侧完整还原语篇并标出标准答案，右侧显示考点与解析。</div>
+            </div>
+            <div class="inline-options">
+              <label class="check-inline"><input type="checkbox" id="bSrcReal" checked /><span>高考真题</span></label>
+              <label class="check-inline"><input type="checkbox" id="bSrcMock" checked /><span>模拟题·金考卷2026</span></label>
+              <button type="button" class="sm" id="bBtnSelectAll">全选</button>
+              <button type="button" class="sm" id="bBtnClearAll">清空</button>
+            </div>
+          </div>
+
+          <div class="taxonomy-grid" id="bTaxonomyGrid"></div>
+
+          <div class="action-bar">
+            <div id="bSummary">命中 0 题</div>
+            <div class="inline-options" id="bPagerTop"></div>
+          </div>
+        </div>
+
+        <div class="question-list" id="bankQuestionList"></div>
+
+        <div class="action-bar" id="bPagerBottom" style="justify-content: center; border-top: none;"></div>
+      </section>
+    </div>
+
+    <footer class="footer-note">GAOKAO GRAMMAR CLOZE · 独立 gf_ 数据表隔离运行 · 不影响其他教学项目</footer>
+  </div>
+
+  <!-- 删除学生二次确认弹窗（需输入完整缩写确认，绝不动题库） -->
+  <dialog id="deleteDialog">
+    <h3>删除学生及本专题记录</h3>
+    <p id="deleteDesc" style="font-size: 13.5px; margin: 0 0 8px;"></p>
+    <p style="font-size: 12.5px; color: var(--ink-muted); margin: 0 0 14px;">
+      请输入该学生的<strong>完整缩写</strong>确认。此操作只删除本语法填空专题中该同学的登记与作答记录，<strong>绝不会影响题库或其他教学系统数据</strong>。
+    </p>
+    <form id="deleteForm">
+      <input type="text" id="deleteConfirmInput" style="width: 100%; text-transform: uppercase; margin-bottom: 14px;" autocomplete="off" />
+      <div class="inline-options" style="justify-content: flex-end; width: 100%;">
+        <button type="button" id="deleteCancelBtn">取消</button>
+        <button type="submit" class="danger" id="deleteConfirmBtn" disabled>确认删除学生和记录</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./lib/config.js"></script>
+  <script src="./lib/cloud.js"></script>
+  <script src="./data/bank.js"></script>
+  <script src="./lib/teacher.js"></script>
+</body>
+</html>
