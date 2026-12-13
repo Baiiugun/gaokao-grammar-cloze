@@ -181,19 +181,27 @@
     };
   }
 
+  function hasExclude(excludeIds, id) {
+    if (!excludeIds) return false;
+    return typeof excludeIds.has === "function" ? excludeIds.has(id) : !!excludeIds[id];
+  }
+
   function pickItems(options) {
     var useReal = options.useReal !== false;
     var useMock = options.useMock !== false;
     var selectedSubIds = options.selectedSubIds || [];
     var subSet = {};
     selectedSubIds.forEach(function (id) { subSet[id] = true; });
+    var excludeIds = options.excludeItemIds || null;
     var count = options.count || 10;
     var orderMode = options.orderMode || "seq";
 
     var pool = ITEMS.filter(function (it) {
       var src = PASSAGES[it.passageId].source;
       var srcOk = (src === "real" && useReal) || (src === "mock" && useMock);
-      return srcOk && !!subSet[it.subId];
+      if (!srcOk || !subSet[it.subId]) return false;
+      if (hasExclude(excludeIds, it.id)) return false;
+      return true;
     });
 
     if (orderMode === "rand") {
@@ -242,12 +250,14 @@
     var selectedSet = opts.selectedSet;
     var useReal = opts.useReal;
     var useMock = opts.useMock;
+    var excludeIds = opts.excludeItemIds || null;
     var onChange = opts.onChange;
 
     var subCounts = {};
     ITEMS.forEach(function (it) {
       var src = PASSAGES[it.passageId].source;
       if ((src === "real" && useReal) || (src === "mock" && useMock)) {
+        if (hasExclude(excludeIds, it.id)) return;
         subCounts[it.subId] = (subCounts[it.subId] || 0) + 1;
       }
     });

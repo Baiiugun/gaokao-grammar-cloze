@@ -242,10 +242,25 @@
             </div>
           </div>
 
+          <div class="panel-row">
+            <div style="width: 100%;">
+              <div class="inline-options" style="gap: 10px 16px;">
+                <span class="group-label">6. 同学生已做题目：</span>
+                <label class="check-inline"><input type="radio" name="aRepeatMode" value="allow" checked /><span>允许重复出现</span></label>
+                <label class="check-inline"><input type="radio" name="aRepeatMode" value="exclude" /><span>不出现（排除该同学已做过的题）</span></label>
+                <label class="check-inline" id="aExcludePendingWrap" hidden style="font-size: 12.5px; color: var(--ink-secondary);">
+                  <input type="checkbox" id="aExcludePendingAssign" checked />
+                  <span>同时排除已布置未开始的测试题</span>
+                </label>
+              </div>
+              <div id="aRepeatHint" class="repeat-hint"></div>
+            </div>
+          </div>
+
           <div>
             <div class="taxonomy-header">
               <div>
-                <span class="group-label">6. 勾选本次测试考点（11 大类 × 全部二级细分考点平铺）：</span>
+                <span class="group-label">7. 勾选本次测试考点（11 大类 × 全部二级细分考点平铺）：</span>
               </div>
               <div class="inline-options">
                 <button type="button" class="sm" id="aBtnSelectAll">全部 / 综合考点</button>
